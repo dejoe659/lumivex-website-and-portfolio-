@@ -1,0 +1,151 @@
+import "server-only";
+import { escapeHtml as e } from "@/lib/security";
+import { absoluteUrl } from "@/lib/utils";
+
+type Row = [label: string, value: string | undefined | null];
+
+function layout(opts: { preheader: string; heading: string; intro: string; rows?: Row[]; body?: string; cta?: { label: string; href: string }; footer?: string }) {
+  const rows = (opts.rows ?? [])
+    .filter(([, v]) => v)
+    .map(
+      ([k, v]) =>
+        `<tr><td style="padding:10px 0;border-bottom:1px solid #e1e8f2;width:36%;font-size:13px;color:#4a5a70;vertical-align:top">${e(k)}</td><td style="padding:10px 0;border-bottom:1px solid #e1e8f2;font-size:14px;color:#0b1b30;white-space:pre-wrap">${e(String(v))}</td></tr>`,
+    )
+    .join("");
+  return `<!doctype html><html lang="en"><body style="margin:0;background:#f4f7fc;font-family:Inter,Segoe UI,Arial,sans-serif">
+<span style="display:none;max-height:0;overflow:hidden;opacity:0">${e(opts.preheader)}</span>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f4f7fc;padding:32px 12px"><tr><td align="center">
+<table role="presentation" width="600" cellpadding="0" cellspacing="0" style="max-width:600px;width:100%;background:#ffffff;border-radius:16px;overflow:hidden;border:1px solid #e1e8f2">
+<tr><td style="background:#071426;padding:24px 32px"><span style="font-size:20px;font-weight:700;color:#ffffff;letter-spacing:-0.02em">Lumivex</span> <span style="font-size:10px;letter-spacing:.2em;text-transform:uppercase;color:#60a5fa;margin-left:6px">Digital Solutions</span></td></tr>
+<tr><td style="height:3px;background:linear-gradient(90deg,#1677ff,#60a5fa)"></td></tr>
+<tr><td style="padding:32px">
+<h1 style="margin:0 0 12px;font-size:22px;line-height:1.3;color:#0b1b30">${e(opts.heading)}</h1>
+<p style="margin:0 0 20px;font-size:15px;line-height:1.7;color:#4a5a70">${e(opts.intro)}</p>
+${rows ? `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:8px 0 20px">${rows}</table>` : ""}
+${opts.body ? `<p style="margin:0 0 20px;font-size:15px;line-height:1.7;color:#4a5a70">${opts.body}</p>` : ""}
+${opts.cta ? `<a href="${e(opts.cta.href)}" style="display:inline-block;background:#0f5fd9;color:#ffffff;text-decoration:none;font-weight:600;font-size:14px;padding:12px 22px;border-radius:8px">${e(opts.cta.label)}</a>` : ""}
+</td></tr>
+<tr><td style="padding:20px 32px;background:#f4f7fc;font-size:12px;line-height:1.6;color:#4a5a70">${opts.footer ?? "Lumivex Digital Solutions Ltd · Nsukka, Enugu State, Nigeria<br>Innovation at the Peak of Light."}</td></tr>
+</table></td></tr></table></body></html>`;
+}
+
+function textOf(parts: Array<string | undefined>) {
+  return parts.filter(Boolean).join("\n");
+}
+
+export function inquiryNotification(d: {
+  reference: string;
+  fullName: string;
+  email: string;
+  phone?: string;
+  organisation?: string;
+  service?: string;
+  budget?: string;
+  timeline?: string;
+  message: string;
+}) {
+  const rows: Row[] = [
+    ["Reference", d.reference],
+    ["Name", d.fullName],
+    ["Email", d.email],
+    ["Phone", d.phone],
+    ["Organisation", d.organisation],
+    ["Service", d.service],
+    ["Budget", d.budget],
+    ["Timeline", d.timeline],
+    ["Message", d.message],
+  ];
+  return {
+    subject: `New inquiry ${d.reference} from ${d.fullName}`,
+    html: layout({
+      preheader: `New website inquiry from ${d.fullName}`,
+      heading: "New website inquiry",
+      intro: "Someone has contacted Lumivex through the website contact form.",
+      rows,
+      cta: { label: "Open in dashboard", href: absoluteUrl("/admin/inquiries") },
+    }),
+    text: textOf(rows.map(([k, v]) => (v ? `${k}: ${v}` : undefined))),
+  };
+}
+
+export function inquiryConfirmation(d: { reference: string; fullName: string; message: string }) {
+  return {
+    subject: `We received your inquiry (${d.reference})`,
+    html: layout({
+      preheader: "Thank you for contacting Lumivex Digital Solutions.",
+      heading: `Thank you, ${d.fullName.split(" ")[0]}`,
+      intro: "We have received your message and will get back to you as soon as possible, usually within one to two working days.",
+      rows: [
+        ["Your reference", d.reference],
+        ["Your message", d.message],
+      ],
+      body: "If your request is urgent you can also reach us on WhatsApp or by replying to this email.",
+    }),
+    text: `Thank you, ${d.fullName}.\n\nWe received your inquiry (reference ${d.reference}) and will respond shortly.\n\nYour message:\n${d.message}`,
+  };
+}
+
+export function quoteNotification(d: {
+  reference: string;
+  fullName: string;
+  email: string;
+  phone?: string;
+  organisation?: string;
+  serviceCategory: string;
+  description: string;
+  budget?: string;
+  timeline?: string;
+}) {
+  const rows: Row[] = [
+    ["Reference", d.reference],
+    ["Name", d.fullName],
+    ["Email", d.email],
+    ["Phone", d.phone],
+    ["Organisation", d.organisation],
+    ["Service", d.serviceCategory],
+    ["Budget", d.budget],
+    ["Timeline", d.timeline],
+    ["Project description", d.description],
+  ];
+  return {
+    subject: `New quote request ${d.reference} · ${d.serviceCategory}`,
+    html: layout({
+      preheader: `Quote request from ${d.fullName}`,
+      heading: "New quote request",
+      intro: "A visitor has requested a project quotation.",
+      rows,
+      cta: { label: "Open in dashboard", href: absoluteUrl("/admin/quotes") },
+    }),
+    text: textOf(rows.map(([k, v]) => (v ? `${k}: ${v}` : undefined))),
+  };
+}
+
+export function quoteConfirmation(d: { reference: string; fullName: string; serviceCategory: string }) {
+  return {
+    subject: `Your quote request (${d.reference})`,
+    html: layout({
+      preheader: "We have received your quote request.",
+      heading: `Thank you, ${d.fullName.split(" ")[0]}`,
+      intro: "We have received your quote request and will review the details. We'll contact you to discuss scope and provide a tailored quotation.",
+      rows: [
+        ["Your reference", d.reference],
+        ["Service", d.serviceCategory],
+      ],
+    }),
+    text: `Thank you, ${d.fullName}.\n\nWe received your quote request (reference ${d.reference}) for ${d.serviceCategory} and will be in touch.`,
+  };
+}
+
+export function newsletterWelcome(d: { unsubscribeToken: string }) {
+  const unsub = absoluteUrl(`/unsubscribe?token=${encodeURIComponent(d.unsubscribeToken)}`);
+  return {
+    subject: "You're subscribed to Lumivex updates",
+    html: layout({
+      preheader: "Thanks for subscribing.",
+      heading: "You're subscribed",
+      intro: "Thank you for subscribing to updates from Lumivex Digital Solutions. We will only send occasional, relevant emails.",
+      footer: `You are receiving this because you subscribed on our website. <a href="${e(unsub)}" style="color:#0f5fd9">Unsubscribe</a> at any time.`,
+    }),
+    text: `You're subscribed to Lumivex updates.\n\nUnsubscribe any time: ${unsub}`,
+  };
+}

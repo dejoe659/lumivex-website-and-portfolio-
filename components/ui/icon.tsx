@@ -1,0 +1,65 @@
+import {
+  Bot,
+  Brain,
+  Briefcase,
+  Cloud,
+  Code2,
+  Cog,
+  Compass,
+  Database,
+  GraduationCap,
+  Globe,
+  Layers,
+  LayoutDashboard,
+  Lightbulb,
+  Lock,
+  MessageSquare,
+  Monitor,
+  Palette,
+  PenTool,
+  Rocket,
+  School,
+  Server,
+  Settings2,
+  ShoppingCart,
+  Smartphone,
+  Sparkles,
+  Workflow,
+  type LucideIcon,
+} from "lucide-react";
+
+export const ICONS: Record<string, LucideIcon> = {
+  Bot,
+  Brain,
+  Briefcase,
+  Cloud,
+  Code2,
+  Cog,
+  Compass,
+  Database,
+  GraduationCap,
+  Globe,
+  Layers,
+  LayoutDashboard,
+  Lightbulb,
+  Lock,
+  MessageSquare,
+  Monitor,
+  Palette,
+  PenTool,
+  Rocket,
+  School,
+  Server,
+  Settings2,
+  ShoppingCart,
+  Smartphone,
+  Sparkles,
+  Workflow,
+};
+
+export const ICON_NAMES = Object.keys(ICONS);
+
+export function Icon({ name, className, ...rest }: { name?: string | null; className?: string; "aria-hidden"?: boolean }) {
+  const Cmp = (name && ICONS[name]) || Code2;
+  return <Cmp className={className} aria-hidden {...rest} />;
+}
