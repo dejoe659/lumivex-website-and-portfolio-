@@ -7,7 +7,7 @@ import { Loader2 } from "lucide-react";
 import { authClient } from "@/lib/auth/client";
 import { registerClient } from "@/actions/account";
 import { initialActionState } from "@/lib/action-state";
-import { Field, SpamTraps, SubmitButton, TextInput } from "@/components/ui/form";
+import { Field, PasswordInput, SpamTraps, SubmitButton, TextInput } from "@/components/ui/form";
 
 const errCls = "rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800";
 const okCls = "rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-900";
@@ -43,7 +43,7 @@ export function SignInForm() {
     <form onSubmit={onSubmit} noValidate className="space-y-5">
       {error && <p role="alert" className={errCls}>{error}</p>}
       <Field label="Email" htmlFor="email"><TextInput id="email" name="email" type="email" autoComplete="username" required /></Field>
-      <Field label="Password" htmlFor="password"><TextInput id="password" name="password" type="password" autoComplete="current-password" required /></Field>
+      <Field label="Password" htmlFor="password"><PasswordInput id="password" name="password"  autoComplete="current-password" required /></Field>
       <button disabled={pending} className={btnCls}>
         {pending && <Loader2 className="h-4 w-4 animate-spin" aria-hidden />}
         {pending ? "Signing in…" : "Sign in"}
@@ -89,8 +89,8 @@ export function RegisterForm() {
       <SpamTraps startedAt={startedAt} />
       <Field label="Full name" htmlFor="name" required error={fe.name?.[0]}><TextInput id="name" name="name" autoComplete="name" required defaultValue={state.values?.name} error={fe.name?.[0]} /></Field>
       <Field label="Email" htmlFor="email" required error={fe.email?.[0]}><TextInput id="email" name="email" type="email" autoComplete="email" required defaultValue={state.values?.email} error={fe.email?.[0]} /></Field>
-      <Field label="Password" htmlFor="password" required hint="At least 12 characters. A short phrase of several words works well." error={fe.password?.[0]}><TextInput id="password" name="password" type="password" autoComplete="new-password" required error={fe.password?.[0]} /></Field>
-      <Field label="Confirm password" htmlFor="confirmPassword" required error={fe.confirmPassword?.[0]}><TextInput id="confirmPassword" name="confirmPassword" type="password" autoComplete="new-password" required error={fe.confirmPassword?.[0]} /></Field>
+      <Field label="Password" htmlFor="password" required hint="At least 12 characters. A short phrase of several words works well." error={fe.password?.[0]}><PasswordInput id="password" name="password"  autoComplete="new-password" required error={fe.password?.[0]} /></Field>
+      <Field label="Confirm password" htmlFor="confirmPassword" required error={fe.confirmPassword?.[0]}><PasswordInput id="confirmPassword" name="confirmPassword"  autoComplete="new-password" required error={fe.confirmPassword?.[0]} /></Field>
       <div>
         <label className="flex items-start gap-2.5 text-sm text-ink-soft">
           <input type="checkbox" name="consent" className="mt-1 h-4 w-4 rounded border-line" />
@@ -160,8 +160,8 @@ export function ResetPasswordForm({ token }: { token: string }) {
   return (
     <form onSubmit={onSubmit} noValidate className="space-y-5">
       {error && <p role="alert" className={errCls}>{error}</p>}
-      <Field label="New password" htmlFor="password" hint="At least 12 characters."><TextInput id="password" name="password" type="password" autoComplete="new-password" required /></Field>
-      <Field label="Confirm new password" htmlFor="confirm"><TextInput id="confirm" name="confirm" type="password" autoComplete="new-password" required /></Field>
+      <Field label="New password" htmlFor="password" hint="At least 12 characters."><PasswordInput id="password" name="password"  autoComplete="new-password" required /></Field>
+      <Field label="Confirm new password" htmlFor="confirm"><PasswordInput id="confirm" name="confirm"  autoComplete="new-password" required /></Field>
       <button disabled={pending} className={btnCls}>{pending ? "Saving…" : "Set new password"}</button>
     </form>
   );
@@ -189,9 +189,9 @@ export function ChangePasswordForm() {
   return (
     <form onSubmit={onSubmit} noValidate className="space-y-4">
       {msg && <p role={msg.ok ? "status" : "alert"} className={msg.ok ? okCls : errCls}>{msg.text}</p>}
-      <Field label="Current password" htmlFor="currentPassword"><TextInput id="currentPassword" name="currentPassword" type="password" autoComplete="current-password" required /></Field>
-      <Field label="New password" htmlFor="newPassword" hint="At least 12 characters."><TextInput id="newPassword" name="newPassword" type="password" autoComplete="new-password" required /></Field>
-      <Field label="Confirm new password" htmlFor="confirm"><TextInput id="confirm" name="confirm" type="password" autoComplete="new-password" required /></Field>
+      <Field label="Current password" htmlFor="currentPassword"><PasswordInput id="currentPassword" name="currentPassword"  autoComplete="current-password" required /></Field>
+      <Field label="New password" htmlFor="newPassword" hint="At least 12 characters."><PasswordInput id="newPassword" name="newPassword"  autoComplete="new-password" required /></Field>
+      <Field label="Confirm new password" htmlFor="confirm"><PasswordInput id="confirm" name="confirm"  autoComplete="new-password" required /></Field>
       <button disabled={pending} className="inline-flex h-11 items-center justify-center rounded-lg bg-electric-600 px-5 font-semibold text-white hover:bg-electric-700 disabled:opacity-60">{pending ? "Saving…" : "Change password"}</button>
     </form>
   );

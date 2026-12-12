@@ -4,7 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Loader2 } from "lucide-react";
 import { authClient } from "@/lib/auth/client";
-import { inputCls } from "@/components/ui/form";
+import { inputCls, PasswordInput } from "@/components/ui/form";
 
 export function LoginForm() {
   const router = useRouter();
@@ -39,7 +39,7 @@ export function LoginForm() {
       </div>
       <div>
         <label htmlFor="password" className="mb-1.5 block text-sm font-medium text-ink">Password</label>
-        <input id="password" name="password" type="password" autoComplete="current-password" required className={inputCls} />
+        <PasswordInput id="password" name="password" autoComplete="current-password" required />
       </div>
       <button disabled={pending} className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-lg bg-electric-600 font-semibold text-white hover:bg-electric-700 disabled:opacity-60">
         {pending && <Loader2 className="h-4 w-4 animate-spin" aria-hidden />}

@@ -1,8 +1,8 @@
 "use client";
 
 import { useFormStatus } from "react-dom";
-import { Loader2 } from "lucide-react";
-import type { ComponentProps, ReactNode } from "react";
+import { Eye, EyeOff, Loader2 } from "lucide-react";
+import { useState, type ComponentProps, type ReactNode } from "react";
 import { cn } from "@/lib/utils";
 
 export const inputCls =
@@ -58,6 +58,31 @@ export function TextInput({ error, className, ...props }: ComponentProps<"input"
       aria-describedby={error ? `${props.id}-error` : props.id ? `${props.id}-hint` : undefined}
       className={cn(inputCls, className)}
     />
+  );
+}
+
+/** Password field with a Show / Hide toggle so people can check what they typed. */
+export function PasswordInput({ error, className, ...props }: Omit<ComponentProps<"input">, "type"> & { error?: string }) {
+  const [shown, setShown] = useState(false);
+  return (
+    <div className="relative">
+      <input
+        {...props}
+        type={shown ? "text" : "password"}
+        aria-invalid={error ? true : undefined}
+        aria-describedby={error ? `${props.id}-error` : props.id ? `${props.id}-hint` : undefined}
+        className={cn(inputCls, "pr-11", className)}
+      />
+      <button
+        type="button"
+        onClick={() => setShown((v) => !v)}
+        aria-label={shown ? "Hide password" : "Show password"}
+        aria-pressed={shown}
+        className="absolute inset-y-0 right-0 flex w-11 items-center justify-center text-ink-soft hover:text-ink"
+      >
+        {shown ? <EyeOff className="h-4 w-4" aria-hidden /> : <Eye className="h-4 w-4" aria-hidden />}
+      </button>
+    </div>
   );
 }
 
