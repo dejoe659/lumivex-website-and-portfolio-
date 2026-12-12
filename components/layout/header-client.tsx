@@ -92,6 +92,9 @@ export function HeaderClient({ name, logoUrl }: { name: string; logoUrl?: string
         </nav>
 
         <div className="flex items-center gap-2">
+          <Link href="/account" className="hidden rounded-md px-3 py-2 text-sm font-medium text-slate-300 hover:text-white md:inline-block">
+            Sign in
+          </Link>
           <Link href="/quote" className={cn(btn("primary", "sm"), "hidden sm:inline-flex")}>
             Request a Quote
           </Link>
@@ -125,6 +128,9 @@ export function HeaderClient({ name, logoUrl }: { name: string; logoUrl?: string
                 {item.label}
               </Link>
             ))}
+            <Link href="/account" className="rounded-lg px-4 py-3.5 text-lg font-medium text-slate-300 hover:bg-white/5 hover:text-white">
+              Sign in / Create account
+            </Link>
             <Link href="/quote" className={cn(btn("primary", "lg"), "mt-4")}>
               Request a Quote
             </Link>

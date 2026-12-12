@@ -10,7 +10,7 @@ import {
   uuid,
 } from "drizzle-orm/pg-core";
 
-export const userRole = pgEnum("user_role", ["super_admin", "admin", "editor"]);
+export const userRole = pgEnum("user_role", ["super_admin", "admin", "editor", "client"]);
 
 /* ───────── Better Auth core tables (text ids, per Better Auth requirements) ───────── */
 
@@ -21,6 +21,7 @@ export const user = pgTable("user", {
   emailVerified: boolean("email_verified").notNull().default(false),
   image: text("image"),
   // Additional field: authorisation role. Never settable from the client.
+  // "client" accounts (public sign-up) have no access to /admin. Every insert must set the role explicitly.
   role: userRole("role").notNull().default("editor"),
   // Additional field: lets a Super Admin deactivate an account without deleting history.
   active: boolean("active").notNull().default(true),

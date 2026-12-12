@@ -15,6 +15,7 @@ import {
   quoteNotification,
 } from "@/lib/email/templates";
 import { getSettings } from "@/lib/data/settings";
+import { getSessionUser } from "@/lib/auth/session";
 import { z } from "zod";
 
 const GENERIC_ERROR = "Something went wrong on our side. Please try again, or contact us on WhatsApp or by email.";
@@ -99,6 +100,7 @@ export async function submitContact(_prev: ActionState, formData: FormData): Pro
             message: data.message,
             ipHash,
             contentHash,
+            userId: (await getSessionUser())?.id,
           })
           .returning({ id: schema.inquiries.id });
         id = row.id;
@@ -181,6 +183,7 @@ export async function submitQuote(_prev: ActionState, formData: FormData): Promi
             timeline: data.timeline,
             ipHash,
             contentHash,
+            userId: (await getSessionUser())?.id,
           })
           .returning({ id: schema.quoteRequests.id });
         id = row.id;

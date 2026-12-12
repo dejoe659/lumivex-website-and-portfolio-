@@ -4,6 +4,8 @@ import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { nextCookies } from "better-auth/next-js";
 import { eq } from "drizzle-orm";
 import { db, schema } from "@/db";
+import { sendEmail } from "@/lib/email/send";
+import { passwordResetEmail } from "@/lib/email/templates";
 
 function createAuth() {
   const siteUrl = process.env.BETTER_AUTH_URL || process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000";
@@ -29,16 +31,23 @@ function createAuth() {
     }),
     emailAndPassword: {
       enabled: true,
-      // No public registration. Accounts are created by the bootstrap script or by a Super Admin.
+      // The built-in public sign-up endpoint stays OFF. Client accounts are created by our own
+      // `registerClient` action (always role "client"); staff accounts by a Super Admin or the bootstrap script.
       disableSignUp: true,
       autoSignIn: false,
       minPasswordLength: 12,
       maxPasswordLength: 128,
+      resetPasswordTokenExpiresIn: 60 * 60,
+      revokeSessionsOnPasswordReset: true,
+      sendResetPassword: async ({ user, url }) => {
+        const m = passwordResetEmail({ name: user.name, url });
+        await sendEmail({ to: user.email, subject: m.subject, html: m.html, text: m.text });
+      },
     },
     user: {
       additionalFields: {
         // `input: false` → clients can never set these fields.
-        role: { type: "string", required: false, defaultValue: "editor", input: false },
+        role: { type: "string", required: false, defaultValue: "client", input: false },
         active: { type: "boolean", required: false, defaultValue: true, input: false },
       },
     },
@@ -54,7 +63,9 @@ function createAuth() {
       customRules: {
         // Brute-force protection: 5 sign-in attempts per 5 minutes per IP.
         "/sign-in/email": { window: 300, max: 5 },
-        "/forget-password": { window: 300, max: 3 },
+        "/request-password-reset": { window: 300, max: 3 },
+        "/reset-password": { window: 300, max: 5 },
+        "/change-password": { window: 300, max: 5 },
       },
     },
     advanced: {
@@ -77,10 +88,11 @@ function createAuth() {
           after: async (session) => {
             try {
               const [u] = await db
-                .select({ name: schema.user.name })
+                .select({ name: schema.user.name, role: schema.user.role })
                 .from(schema.user)
                 .where(eq(schema.user.id, session.userId))
                 .limit(1);
+              if (!u || u.role === "client") return; // only staff sign-ins go in the admin activity log
               await db.insert(schema.activityLogs).values({
                 actorId: session.userId,
                 actorName: u?.name ?? "Unknown",

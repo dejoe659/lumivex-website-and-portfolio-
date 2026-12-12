@@ -51,3 +51,12 @@ export const newsletterSchema = z.object({
   consent: z.literal("on", { error: "Please tick the box to give your consent." }),
   ...guards,
 });
+
+export const registerSchema = z.object({
+  name: z.string().trim().min(2, "Please enter your full name.").max(100),
+  email: z.email("Enter a valid email address.").max(200),
+  password: z.string().min(12, "Use at least 12 characters.").max(128),
+  confirmPassword: z.string(),
+  consent: z.literal("on", { error: "Please accept the Terms and Privacy Policy to continue." }),
+  ...guards,
+}).refine((d) => d.password === d.confirmPassword, { path: ["confirmPassword"], message: "Passwords do not match." });

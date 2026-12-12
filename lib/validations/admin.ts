@@ -167,7 +167,7 @@ export const leadUpdateSchema = z.object({
 export const userCreateSchema = z.object({
   name: text(100).min(2, "Name is required."),
   email: z.email("Enter a valid email."),
-  role: z.enum(["super_admin", "admin", "editor"]),
+  role: z.enum(["super_admin", "admin", "editor"]), // staff only: clients register themselves
   password: z.string().min(12, "Password must be at least 12 characters.").max(128),
 });
 

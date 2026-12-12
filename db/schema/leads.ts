@@ -39,9 +39,12 @@ export const inquiries = pgTable(
     ipHash: text("ip_hash"),
     contentHash: text("content_hash"),
     emailStatus: text("email_status").notNull().default("pending"),
+    // Set only when the visitor was signed in at submission time (never matched by email).
+    userId: text("user_id").references(() => user.id, { onDelete: "set null" }),
     ...stamps,
   },
   (t) => [
+    index("inquiries_user_idx").on(t.userId),
     index("inquiries_status_idx").on(t.status, t.createdAt),
     index("inquiries_read_idx").on(t.isRead),
     index("inquiries_ip_idx").on(t.ipHash, t.createdAt),
@@ -68,9 +71,11 @@ export const quoteRequests = pgTable(
     ipHash: text("ip_hash"),
     contentHash: text("content_hash"),
     emailStatus: text("email_status").notNull().default("pending"),
+    userId: text("user_id").references(() => user.id, { onDelete: "set null" }),
     ...stamps,
   },
   (t) => [
+    index("quote_requests_user_idx").on(t.userId),
     index("quote_requests_status_idx").on(t.status, t.createdAt),
     index("quote_requests_ip_idx").on(t.ipHash, t.createdAt),
     index("quote_requests_content_idx").on(t.contentHash),

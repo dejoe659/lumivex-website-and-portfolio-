@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 import { LogoMark } from "@/components/ui/logo";
-import { getAdminUser } from "@/lib/auth/session";
+import Link from "next/link";
+import { getAdminUser, getSessionUser } from "@/lib/auth/session";
 import { hasDatabase } from "@/db";
 import { LoginForm } from "./login-form";
 
@@ -8,6 +9,7 @@ export const metadata = { title: "Sign in" };
 
 export default async function LoginPage() {
   if (await getAdminUser()) redirect("/admin");
+  const signedInClient = await getSessionUser(); // signed in, but not staff
   const configured = hasDatabase() && Boolean(process.env.BETTER_AUTH_SECRET);
   return (
     <main className="flex min-h-dvh items-center justify-center px-5 py-12">
@@ -18,7 +20,11 @@ export default async function LoginPage() {
           <p className="mt-1 text-sm text-ink-soft">Sign in to manage the website.</p>
         </div>
         <div className="rounded-2xl border border-line bg-white p-7 shadow-card">
-          {configured ? (
+          {signedInClient ? (
+            <p role="alert" className="text-sm text-ink-soft">
+              You are signed in with a client account, which does not have access to the admin dashboard. <Link href="/account" className="font-medium text-electric-700 underline">Go to My account</Link>
+            </p>
+          ) : configured ? (
             <LoginForm />
           ) : (
             <p role="alert" className="text-sm text-amber-900">

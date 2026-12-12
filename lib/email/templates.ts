@@ -149,3 +149,17 @@ export function newsletterWelcome(d: { unsubscribeToken: string }) {
     text: `You're subscribed to Lumivex updates.\n\nUnsubscribe any time: ${unsub}`,
   };
 }
+
+export function passwordResetEmail(d: { name: string; url: string }) {
+  return {
+    subject: "Reset your Lumivex password",
+    html: layout({
+      preheader: "Use this link to choose a new password.",
+      heading: "Reset your password",
+      intro: `Hello ${d.name}, we received a request to reset the password for your Lumivex account. The link works for one hour.`,
+      cta: { label: "Choose a new password", href: d.url },
+      body: "If you did not ask for this, you can ignore this email and your password will stay the same.",
+    }),
+    text: textOf([`Hello ${d.name},`, "Use this link to reset your Lumivex password (valid for one hour):", d.url, "If you did not request this, ignore this email."]),
+  };
+}

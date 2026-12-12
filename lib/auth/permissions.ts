@@ -1,10 +1,18 @@
-export type Role = "super_admin" | "admin" | "editor";
+export type StaffRole = "super_admin" | "admin" | "editor";
+export type Role = StaffRole | "client";
 
-export const ROLES: { value: Role; label: string }[] = [
+export const STAFF_ROLES: { value: StaffRole; label: string }[] = [
   { value: "super_admin", label: "Super Admin" },
   { value: "admin", label: "Administrator" },
   { value: "editor", label: "Editor" },
 ];
+
+/** Staff roles plus the public "client" account type (no admin access). */
+export const ROLES: { value: Role; label: string }[] = [...STAFF_ROLES, { value: "client", label: "Client account" }];
+
+export function isStaff(role: string | null | undefined): role is StaffRole {
+  return role === "super_admin" || role === "admin" || role === "editor";
+}
 
 export type Resource =
   | "projects"
@@ -50,6 +58,7 @@ const MATRIX: Record<Role, Resource[] | "all"> = {
     "analytics",
   ],
   editor: ["projects", "blog", "media"],
+  client: [], // public accounts never manage anything
 };
 
 export function can(role: string | null | undefined, resource: Resource): boolean {

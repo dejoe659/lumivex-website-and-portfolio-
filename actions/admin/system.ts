@@ -103,9 +103,9 @@ async function superAdminCount(excludeId?: string) {
   return n;
 }
 
-export async function setUserRole(id: string, role: "super_admin" | "admin" | "editor"): Promise<ActionState> {
+export async function setUserRole(id: string, role: "super_admin" | "admin" | "editor" | "client"): Promise<ActionState> {
   return guarded("users", async (actor) => {
-    if (!["super_admin", "admin", "editor"].includes(role)) return { ok: false, message: "Invalid role." };
+    if (!["super_admin", "admin", "editor", "client"].includes(role)) return { ok: false, message: "Invalid role." };
     if (role !== "super_admin" && (await superAdminCount(id)) === 0) return { ok: false, message: "There must always be at least one active Super Admin." };
     await db.update(S.user).set({ role }).where(eq(S.user.id, id));
     await logActivity(actor, "update", "user", `Changed a user's role to ${role}`, id);
