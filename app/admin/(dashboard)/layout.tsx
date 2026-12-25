@@ -15,6 +15,7 @@ const NAV: Array<NavItem & { resource?: Resource }> = [
   { href: "/admin/inquiries", label: "Inquiries", group: "Leads", resource: "inquiries" },
   { href: "/admin/quotes", label: "Quote requests", group: "Leads", resource: "quotes" },
   { href: "/admin/quotations", label: "Quotations", group: "Billing", resource: "billing" },
+  { href: "/admin/client-projects", label: "Client projects", group: "Billing", resource: "billing" },
   { href: "/admin/payments", label: "Payments", group: "Billing", resource: "billing" },
   { href: "/admin/clients", label: "Clients", group: "Billing", resource: "billing" },
   { href: "/admin/newsletter", label: "Newsletter", group: "Leads", resource: "newsletter" },

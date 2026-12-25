@@ -86,3 +86,34 @@ test("Paystack client sends the secret only as a server header and surfaces gate
   await assert.rejects(() => verifyTransaction("x"), /not found/);
   globalThis.fetch = real;
 });
+
+import { canApproveNearCompletion, canAuthorizeDelivery, canCommence, canIssueFinal, deliverablesUnlocked } from "../lib/payments/guards";
+type S = "pending" | "due" | "invoiced" | "paid";
+const mk = (d: S, v: S, f: S) => [
+  { stage: "deposit" as const, status: d, amount: 70 },
+  { stage: "development" as const, status: v, amount: 20 },
+  { stage: "final" as const, status: f, amount: 10 },
+];
+test("no verified 70% deposit, no commencement or milestone approval", () => {
+  assert.equal(canCommence({ status: "ready_to_commence", totalAmount: 100 }, mk("invoiced", "pending", "pending")).ok, false);
+  assert.equal(canCommence({ status: "ready_to_commence", totalAmount: 100 }, mk("paid", "pending", "pending")).ok, true);
+  assert.equal(canApproveNearCompletion({ status: "awaiting_deposit", totalAmount: 100 }, mk("invoiced", "pending", "pending")).ok, false);
+});
+test("20% invoice only once; 10% invoice only after the 20% is verified paid", () => {
+  const p = { status: "in_progress", totalAmount: 100 };
+  assert.equal(canApproveNearCompletion(p, mk("paid", "pending", "pending")).ok, true);
+  assert.equal(canApproveNearCompletion(p, mk("paid", "invoiced", "pending")).ok, false);
+  assert.equal(canIssueFinal(p, mk("paid", "invoiced", "pending")).ok, false);
+  assert.equal(canIssueFinal(p, mk("paid", "paid", "pending")).ok, true);
+  assert.equal(canIssueFinal(p, mk("paid", "paid", "invoiced")).ok, false);
+});
+test("final delivery is blocked without full verified payment", () => {
+  const p = { status: "ready_for_delivery", totalAmount: 100 };
+  assert.equal(canAuthorizeDelivery(p, mk("paid", "paid", "invoiced"), 90).ok, false);
+  assert.equal(canAuthorizeDelivery(p, mk("paid", "paid", "paid"), 90).ok, false);
+  assert.equal(canAuthorizeDelivery({ ...p, status: "in_progress" }, mk("paid", "paid", "paid"), 100).ok, false);
+  assert.equal(canAuthorizeDelivery(p, mk("paid", "paid", "paid"), 100).ok, true);
+  assert.equal(deliverablesUnlocked({ status: "delivered", totalAmount: 100 }, mk("paid", "paid", "paid"), 100), true);
+  assert.equal(deliverablesUnlocked({ status: "ready_for_delivery", totalAmount: 100 }, mk("paid", "paid", "paid"), 100), false);
+  assert.equal(deliverablesUnlocked({ status: "delivered", totalAmount: 100 }, mk("paid", "paid", "paid"), 70), false);
+});

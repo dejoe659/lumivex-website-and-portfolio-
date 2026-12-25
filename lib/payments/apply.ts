@@ -1,7 +1,7 @@
 import "server-only";
 import { and, eq, ne, sql } from "drizzle-orm";
 import { db } from "@/db";
-import { clientProjects, financialAudit, invoices, paymentMilestones, payments, receipts } from "@/db/schema";
+import { clientProjects, financialAudit, invoices, notifications, paymentMilestones, payments, receipts } from "@/db/schema";
 import { user } from "@/db/schema/auth";
 import { runBatch } from "@/lib/db-helpers";
 import { sendEmail } from "@/lib/email/send";
@@ -103,6 +103,12 @@ export async function verifyAndApply(reference: string, source: "callback" | "we
       db.update(clientProjects).set({ status: "ready_to_commence", commencedAt: now }).where(and(eq(clientProjects.id, p.projectId), eq(clientProjects.status, "awaiting_deposit"))),
     );
   }
+  if (milestone?.stage === "development") {
+    statements.push(db.update(clientProjects).set({ status: "in_progress" }).where(and(eq(clientProjects.id, p.projectId), eq(clientProjects.status, "awaiting_second_payment"))));
+  }
+  if (milestone?.stage === "final") {
+    statements.push(db.update(clientProjects).set({ status: "ready_for_delivery", completedAt: now }).where(and(eq(clientProjects.id, p.projectId), eq(clientProjects.status, "awaiting_final_payment"))));
+  }
   const res = await runBatch(statements);
 
   const firstTime = (res[0] as unknown as unknown[]).length > 0;
@@ -110,6 +116,12 @@ export async function verifyAndApply(reference: string, source: "callback" | "we
 
   const [rc] = await db.select({ number: receipts.number }).from(receipts).where(eq(receipts.paymentId, p.id)).limit(1);
   const [proj] = await db.select({ title: clientProjects.title }).from(clientProjects).where(eq(clientProjects.id, p.projectId)).limit(1);
+  await db.insert(notifications).values({
+    userId: p.clientId,
+    title: "Payment verified",
+    body: `${amountText} for ${inv.number} was confirmed.`,
+    href: "/account/payments",
+  });
   if (client) {
     const mail = paymentConfirmedEmail({ name: client.name, invoiceNumber: inv.number, receiptNumber: rc?.number ?? receiptNumber, projectTitle: proj?.title ?? "", amount: amountText, reference, url: absoluteUrl("/account/payments"), commenced: milestone?.stage === "deposit" });
     await sendEmail({ to: client.email, ...mail });

@@ -236,3 +236,25 @@ export function quotationSentEmail(d: { name: string; reference: string; title: 
     text: textOf([`Hello ${d.name},`, `Quotation ${d.reference} – ${d.title}: ${d.amount}.`, d.url]),
   };
 }
+
+export function milestonePaymentRequestEmail(d: { name: string; projectTitle: string; stageLabel: string; invoiceNumber: string; amount: string; url: string; final: boolean }) {
+  return {
+    subject: `${d.final ? "Final payment" : "Milestone payment"} requested – ${d.projectTitle}`,
+    html: layout({
+      preheader: d.stageLabel,
+      heading: d.final ? "Your project is ready for final review" : "Your project has reached near completion",
+      intro: `Hello ${d.name}, ${d.final ? "the final stage of your project has been reached." : "an administrator has approved the near-completion milestone."} An invoice is ready. You choose when to pay. Nothing is charged automatically.`,
+      rows: [["Project", d.projectTitle], ["Invoice", d.invoiceNumber], ["For", d.stageLabel], ["Amount due", d.amount]],
+      cta: { label: "View and pay invoice", href: d.url },
+    }),
+    text: textOf([`Hello ${d.name},`, `${d.stageLabel} for ${d.projectTitle}: ${d.amount} (${d.invoiceNumber}).`, d.url]),
+  };
+}
+
+export function projectEventEmail(d: { name: string; projectTitle: string; heading: string; message: string; url: string }) {
+  return {
+    subject: `${d.heading} – ${d.projectTitle}`,
+    html: layout({ preheader: d.heading, heading: d.heading, intro: `Hello ${d.name}, ${d.message}`, rows: [["Project", d.projectTitle]], cta: { label: "Open your project", href: d.url } }),
+    text: textOf([`Hello ${d.name},`, d.message, d.url]),
+  };
+}

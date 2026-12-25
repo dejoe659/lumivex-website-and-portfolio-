@@ -211,3 +211,48 @@ export const financialAudit = pgTable(
   },
   (t) => [index("financial_audit_entity_idx").on(t.entity, t.entityId), index("financial_audit_created_idx").on(t.createdAt)],
 );
+
+/** Developer/admin progress notes shown on the client's project timeline. */
+export const progressUpdates = pgTable(
+  "progress_updates",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    projectId: uuid("project_id").notNull().references(() => clientProjects.id, { onDelete: "restrict" }),
+    authorId: text("author_id").references(() => user.id, { onDelete: "set null" }),
+    title: text("title").notNull(),
+    body: text("body"),
+    percentComplete: integer("percent_complete"),
+    evidenceUrl: text("evidence_url"),
+    visibleToClient: boolean("visible_to_client").notNull().default(true),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("progress_updates_project_idx").on(t.projectId, t.createdAt), check("progress_percent_range", sql`${t.percentComplete} is null or ${t.percentComplete} between 0 and 100`)],
+);
+
+export const notifications = pgTable(
+  "notifications",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: text("user_id").notNull().references(() => user.id, { onDelete: "cascade" }),
+    title: text("title").notNull(),
+    body: text("body"),
+    href: text("href"),
+    readAt: timestamp("read_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("notifications_user_idx").on(t.userId, t.createdAt)],
+);
+
+/** Delivered files/links. Only released to the client after delivery is authorised and 100% is verified paid. */
+export const deliverables = pgTable(
+  "deliverables",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    projectId: uuid("project_id").notNull().references(() => clientProjects.id, { onDelete: "restrict" }),
+    label: text("label").notNull(),
+    url: text("url").notNull(),
+    createdBy: text("created_by").references(() => user.id, { onDelete: "set null" }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("deliverables_project_idx").on(t.projectId)],
+);
