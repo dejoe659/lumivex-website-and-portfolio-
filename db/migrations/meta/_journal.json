@@ -15,6 +15,13 @@
       "when": 1797059299377,
       "tag": "0001_client_accounts",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1798177282950,
+      "tag": "0002_payments",
+      "breakpoints": true
     }
   ]
 }

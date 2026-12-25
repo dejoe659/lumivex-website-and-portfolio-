@@ -30,7 +30,8 @@ export type Resource =
   | "newsletter"
   | "users"
   | "activity"
-  | "analytics";
+  | "analytics"
+  | "billing";
 
 /**
  * Role → resources it may manage.
@@ -56,6 +57,7 @@ const MATRIX: Record<Role, Resource[] | "all"> = {
     "newsletter",
     "activity",
     "analytics",
+    "billing",
   ],
   editor: ["projects", "blog", "media"],
   client: [], // public accounts never manage anything

@@ -5,7 +5,7 @@ import { nextCookies } from "better-auth/next-js";
 import { eq } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { sendEmail } from "@/lib/email/send";
-import { passwordResetEmail } from "@/lib/email/templates";
+import { passwordResetEmail, verifyEmailEmail } from "@/lib/email/templates";
 
 function createAuth() {
   const siteUrl = process.env.BETTER_AUTH_URL || process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000";
@@ -41,6 +41,15 @@ function createAuth() {
       revokeSessionsOnPasswordReset: true,
       sendResetPassword: async ({ user, url }) => {
         const m = passwordResetEmail({ name: user.name, url });
+        await sendEmail({ to: user.email, subject: m.subject, html: m.html, text: m.text });
+      },
+    },
+    emailVerification: {
+      sendOnSignUp: false, // our own registerClient sends it
+      autoSignInAfterVerification: true,
+      expiresIn: 60 * 60 * 24, // link valid for 24 hours, single use
+      sendVerificationEmail: async ({ user, url }) => {
+        const m = verifyEmailEmail({ name: user.name, url });
         await sendEmail({ to: user.email, subject: m.subject, html: m.html, text: m.text });
       },
     },

@@ -9,6 +9,7 @@ import type { ActionState } from "@/lib/action-state";
 import { registerSchema } from "@/lib/validations/public";
 import { getClientIp, hashValue } from "@/lib/security";
 import { runBatch } from "@/lib/db-helpers";
+import { getAuth } from "@/lib/auth/auth";
 
 const MIN_FILL_MS = 2500;
 const MAX_PER_HOUR = 5;
@@ -62,6 +63,12 @@ export async function registerClient(_prev: ActionState, fd: FormData): Promise<
       db.insert(schema.account).values({ id: randomBytes(16).toString("hex"), accountId: id, providerId: "credential", userId: id, password: hash }),
       db.insert(schema.profiles).values({ userId: id, displayName: d.name }),
     ]);
+    // Best effort: the account exists even if the email cannot be delivered; they can resend from /account.
+    try {
+      await getAuth().api.sendVerificationEmail({ body: { email, callbackURL: "/account?verified=1" } });
+    } catch (err) {
+      console.error("[register] verification email failed:", err instanceof Error ? err.message : err);
+    }
     return { ok: true, message: "Account created." };
   } catch (err) {
     console.error("[register] failed:", err instanceof Error ? err.message : err);

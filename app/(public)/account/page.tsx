@@ -7,6 +7,8 @@ import { isStaff } from "@/lib/auth/permissions";
 import { AuthShell } from "@/components/account/auth-shell";
 import { ChangePasswordForm, SignOutButton } from "@/components/account/forms";
 import { formatDate } from "@/lib/utils";
+import { ResendVerification } from "@/components/account/billing";
+import { user as userTable } from "@/db/schema/auth";
 
 export const dynamic = "force-dynamic"; // depends on the visitor's session, so never cache
 
@@ -40,6 +42,7 @@ export default async function Page() {
   const user = await getSessionUser();
   if (!user) redirect("/account/login");
   // Only records submitted while signed in to this account. Never matched by email address.
+  const [vrow] = await db.select({ v: userTable.emailVerified }).from(userTable).where(eq(userTable.id, user.id)).limit(1);
   const [inquiries, quotes] = await Promise.all([
     db.select({ ref: schema.inquiries.reference, at: schema.inquiries.createdAt, topic: schema.inquiries.service, status: schema.inquiries.status }).from(schema.inquiries).where(eq(schema.inquiries.userId, user.id)).orderBy(desc(schema.inquiries.createdAt)).limit(50),
     db.select({ ref: schema.quoteRequests.reference, at: schema.quoteRequests.createdAt, topic: schema.quoteRequests.serviceCategory, status: schema.quoteRequests.status }).from(schema.quoteRequests).where(eq(schema.quoteRequests.userId, user.id)).orderBy(desc(schema.quoteRequests.createdAt)).limit(50),
@@ -47,6 +50,13 @@ export default async function Page() {
   return (
     <AuthShell wide title={`Hello, ${user.name.split(" ")[0]}`} intro={user.email}>
       <div className="space-y-8">
+        {!vrow?.v ? (
+          <div className="space-y-3 rounded-xl bg-amber-50 p-4 text-sm text-amber-900">
+            <p>Your email address is not verified yet. Verify it to accept quotations and pay online.</p>
+            <ResendVerification />
+          </div>
+        ) : null}
+        <p><Link href="/account/payments" className="font-medium text-electric-700 underline">Projects, invoices &amp; payments →</Link></p>
         <List title="Your enquiries" rows={inquiries} empty="You haven't sent any enquiries while signed in." cta={{ href: "/contact", label: "Contact us" }} />
         <List title="Your quote requests" rows={quotes} empty="No quote requests yet." cta={{ href: "/quote", label: "Request a quote" }} />
         <section>

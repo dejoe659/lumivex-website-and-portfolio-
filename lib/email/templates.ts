@@ -163,3 +163,76 @@ export function passwordResetEmail(d: { name: string; url: string }) {
     text: textOf([`Hello ${d.name},`, "Use this link to reset your Lumivex password (valid for one hour):", d.url, "If you did not request this, ignore this email."]),
   };
 }
+
+export function invoiceIssuedEmail(d: { name: string; invoiceNumber: string; projectTitle: string; description: string; amount: string; url: string }) {
+  return {
+    subject: `Invoice ${d.invoiceNumber} from Lumivex`,
+    html: layout({
+      preheader: `Invoice ${d.invoiceNumber} is ready to pay.`,
+      heading: "Your invoice is ready",
+      intro: `Hello ${d.name}, an invoice has been issued for your project. Payment is made securely through Paystack from your account.`,
+      rows: [["Invoice", d.invoiceNumber], ["Project", d.projectTitle], ["For", d.description], ["Amount due", d.amount]],
+      cta: { label: "View and pay invoice", href: d.url },
+    }),
+    text: textOf([`Hello ${d.name},`, `Invoice ${d.invoiceNumber} (${d.description}) for ${d.projectTitle}: ${d.amount}.`, `Pay securely: ${d.url}`]),
+  };
+}
+
+export function paymentConfirmedEmail(d: { name: string; invoiceNumber: string; receiptNumber: string; projectTitle: string; amount: string; reference: string; url: string; commenced: boolean }) {
+  return {
+    subject: `Payment confirmed – ${d.invoiceNumber}`,
+    html: layout({
+      preheader: "We have verified your payment with Paystack.",
+      heading: "Payment verified",
+      intro: `Hello ${d.name}, we have verified your payment directly with Paystack. Thank you.`,
+      rows: [["Invoice", d.invoiceNumber], ["Receipt", d.receiptNumber], ["Project", d.projectTitle], ["Amount", d.amount], ["Payment reference", d.reference]],
+      body: d.commenced ? "Your deposit is confirmed, so your project is now ready to commence. We will be in touch with next steps." : undefined,
+      cta: { label: "View receipt", href: d.url },
+    }),
+    text: textOf([`Hello ${d.name},`, `Your payment of ${d.amount} for ${d.invoiceNumber} was verified. Receipt ${d.receiptNumber}.`, d.url]),
+  };
+}
+
+export function adminPaymentAlertEmail(d: { kind: "success" | "failed" | "verification_failed"; reference: string; invoiceNumber: string; client: string; amount: string; detail?: string; url: string }) {
+  const title = d.kind === "success" ? "Payment verified" : d.kind === "failed" ? "Payment failed" : "Payment verification FAILED";
+  return {
+    subject: `[Lumivex] ${title} – ${d.invoiceNumber}`,
+    html: layout({
+      preheader: title,
+      heading: title,
+      intro: d.kind === "verification_failed" ? "A transaction did not pass verification and was NOT marked as paid. Please review it." : "A client payment event was recorded.",
+      rows: [["Client", d.client], ["Invoice", d.invoiceNumber], ["Amount", d.amount], ["Reference", d.reference], ["Detail", d.detail]],
+      cta: { label: "Open transaction", href: d.url },
+    }),
+    text: textOf([title, `${d.client} · ${d.invoiceNumber} · ${d.amount}`, `Ref ${d.reference}`, d.detail, d.url]),
+  };
+}
+
+export function verifyEmailEmail(d: { name: string; url: string }) {
+  return {
+    subject: "Verify your Lumivex email address",
+    html: layout({
+      preheader: "Confirm your email to enable quotes and payments.",
+      heading: "Verify your email address",
+      intro: `Hello ${d.name}, please confirm this email address to activate payments and project features on your Lumivex account. The link is valid for 24 hours.`,
+      cta: { label: "Verify email", href: d.url },
+      body: "This confirms you control this email address. It is not an identity (KYC) check. If you did not create an account, ignore this email.",
+    }),
+    text: textOf([`Hello ${d.name},`, "Verify your email for your Lumivex account (valid 24 hours):", d.url]),
+  };
+}
+
+export function quotationSentEmail(d: { name: string; reference: string; title: string; amount: string; url: string }) {
+  return {
+    subject: `Your Lumivex quotation ${d.reference}`,
+    html: layout({
+      preheader: "Your official quotation is ready to review.",
+      heading: "Your quotation is ready",
+      intro: `Hello ${d.name}, we have prepared an official quotation for you. Please review the scope and terms, then accept it from your account.`,
+      rows: [["Reference", d.reference], ["Project", d.title], ["Total", d.amount]],
+      body: "Payment is in three stages: 70% deposit before development begins, 20% when the near-completion milestone is approved, and 10% before final handover.",
+      cta: { label: "Review quotation", href: d.url },
+    }),
+    text: textOf([`Hello ${d.name},`, `Quotation ${d.reference} – ${d.title}: ${d.amount}.`, d.url]),
+  };
+}
