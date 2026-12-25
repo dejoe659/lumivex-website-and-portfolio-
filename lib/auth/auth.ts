@@ -2,6 +2,7 @@ import "server-only";
 import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { nextCookies } from "better-auth/next-js";
+import { twoFactor } from "better-auth/plugins";
 import { eq } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { sendEmail } from "@/lib/email/send";
@@ -27,6 +28,7 @@ function createAuth() {
         account: schema.account,
         verification: schema.verification,
         rateLimit: schema.rateLimit,
+        twoFactor: schema.twoFactor,
       },
     }),
     emailAndPassword: {
@@ -75,6 +77,8 @@ function createAuth() {
         "/request-password-reset": { window: 300, max: 3 },
         "/reset-password": { window: 300, max: 5 },
         "/change-password": { window: 300, max: 5 },
+        "/two-factor/verify-totp": { window: 300, max: 5 },
+        "/two-factor/verify-backup-code": { window: 300, max: 5 },
       },
     },
     advanced: {
@@ -116,7 +120,7 @@ function createAuth() {
         },
       },
     },
-    plugins: [nextCookies()], // must be last
+    plugins: [twoFactor({ issuer: "Lumivex" }), nextCookies()], // must be last
   });
 }
 

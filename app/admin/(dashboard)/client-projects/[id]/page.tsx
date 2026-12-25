@@ -1,8 +1,9 @@
 import { desc, eq } from "drizzle-orm";
 import { notFound } from "next/navigation";
 import { db } from "@/db";
-import { clientProjects, deliverables, paymentMilestones, progressUpdates } from "@/db/schema";
+import { clientProjects, deliverables, invoices, paymentMilestones, progressUpdates } from "@/db/schema";
 import { requireAdminPage } from "@/lib/auth/session";
+import { VoidForm } from "@/components/admin/case-forms";
 import { Badge, Card, PageHeader } from "@/components/admin/ui";
 import { RowAction } from "@/components/admin/actions";
 import { ProgressForm, DeliverableForm } from "@/components/admin/delivery-forms";
@@ -17,6 +18,8 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
   if (!/^[0-9a-f-]{36}$/i.test(id)) notFound();
   const [p] = await db.select().from(clientProjects).where(eq(clientProjects.id, id)).limit(1);
   if (!p) notFound();
+  const me = await requireAdminPage("billing");
+  const open = me.role === "super_admin" ? await db.select().from(invoices).where(eq(invoices.projectId, id)) : [];
   const [ms, ups, files] = await Promise.all([
     db.select().from(paymentMilestones).where(eq(paymentMilestones.projectId, id)),
     db.select().from(progressUpdates).where(eq(progressUpdates.projectId, id)).orderBy(desc(progressUpdates.createdAt)),
@@ -44,7 +47,14 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
       <Card className="mb-6 divide-y divide-line text-sm">{ups.length === 0 ? <p className="p-5 text-ink-soft">No updates yet.</p> : ups.map((u) => <div key={u.id} className="px-5 py-3"><b>{u.title}</b>{u.percentComplete != null && ` · ${u.percentComplete}%`}<p className="text-ink-soft">{u.body}</p></div>)}</Card>
       <h2 className="mb-2 font-heading text-lg font-semibold">Deliverables</h2>
       <Card className="mb-4 divide-y divide-line text-sm">{files.length === 0 ? <p className="p-5 text-ink-soft">None added.</p> : files.map((f) => <div key={f.id} className="px-5 py-3">{f.label}</div>)}</Card>
-      <Card className="p-5"><DeliverableForm projectId={id} /></Card>
+      <Card className="mb-8 p-5"><DeliverableForm projectId={id} /></Card>
+      {open.filter((i) => i.status === "issued").map((i) => (
+        <Card key={i.id} className="mb-4 border-red-200 p-5">
+          <h2 className="font-heading text-lg font-semibold text-red-800">Exceptional adjustment (Super Admin): void {i.number}</h2>
+          <p className="mb-3 text-sm text-ink-soft">Voids this unpaid invoice and cancels the project. Cannot be undone. There is no way to mark an invoice paid by hand.</p>
+          <VoidForm invoiceId={i.id} />
+        </Card>
+      ))}
     </>
   );
 }

@@ -3,6 +3,7 @@ import {
   bigint,
   boolean,
   index,
+  integer,
   pgEnum,
   pgTable,
   text,
@@ -25,6 +26,8 @@ export const user = pgTable("user", {
   role: userRole("role").notNull().default("editor"),
   // Additional field: lets a Super Admin deactivate an account without deleting history.
   active: boolean("active").notNull().default(true),
+  // Added by the Better Auth two-factor plugin.
+  twoFactorEnabled: boolean("two_factor_enabled").default(false),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp("updated_at", { withTimezone: true })
     .notNull()
@@ -129,3 +132,14 @@ export const userRelations = relations(user, ({ one, many }) => ({
 export const profileRelations = relations(profiles, ({ one }) => ({
   user: one(user, { fields: [profiles.userId], references: [user.id] }),
 }));
+
+/** Better Auth two-factor plugin storage (TOTP secret and backup codes are stored by the plugin). */
+export const twoFactor = pgTable("two_factor", {
+  id: text("id").primaryKey(),
+  secret: text("secret").notNull(),
+  backupCodes: text("backup_codes").notNull(),
+  userId: text("user_id").notNull().references(() => user.id, { onDelete: "cascade" }),
+  verified: boolean("verified").default(true),
+  failedVerificationCount: integer("failed_verification_count").default(0),
+  lockedUntil: timestamp("locked_until", { withTimezone: true }),
+});

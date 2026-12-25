@@ -256,3 +256,28 @@ export const deliverables = pgTable(
   },
   (t) => [index("deliverables_project_idx").on(t.projectId)],
 );
+
+export const caseKind = pgEnum("payment_case_kind", ["refund", "dispute"]);
+export const caseStatus = pgEnum("payment_case_status", ["requested", "approved", "rejected", "processed"]);
+
+/** Refund requests and customer disputes. Approval needs a Super Admin who is not the requester. */
+export const paymentCases = pgTable(
+  "payment_cases",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    kind: caseKind("kind").notNull(),
+    paymentId: uuid("payment_id").notNull().references(() => payments.id, { onDelete: "restrict" }),
+    amount: money("amount"),
+    reason: text("reason").notNull(),
+    status: caseStatus("status").notNull().default("requested"),
+    requestedBy: text("requested_by").references(() => user.id, { onDelete: "set null" }),
+    decidedBy: text("decided_by").references(() => user.id, { onDelete: "set null" }),
+    decisionNote: text("decision_note"),
+    // Paystack's refund id/reference once the refund was executed in the Paystack dashboard.
+    gatewayRefundRef: text("gateway_refund_ref"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    decidedAt: timestamp("decided_at", { withTimezone: true }),
+    processedAt: timestamp("processed_at", { withTimezone: true }),
+  },
+  (t) => [index("payment_cases_payment_idx").on(t.paymentId), index("payment_cases_status_idx").on(t.status), check("payment_cases_amount", sql`${t.amount} is null or ${t.amount} > 0`)],
+);

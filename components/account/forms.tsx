@@ -1,5 +1,6 @@
 "use client";
 
+import { TotpChallenge } from "./totp-challenge";
 import { useActionState, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -21,6 +22,7 @@ export function SignInForm() {
   const router = useRouter();
   const [error, setError] = useState("");
   const [pending, setPending] = useState(false);
+  const [needs2fa, setNeeds2fa] = useState(false);
 
   async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -30,15 +32,20 @@ export function SignInForm() {
     if (!email || !password) return setError("Enter your email and password.");
     setPending(true);
     setError("");
-    const { error: err } = await authClient.signIn.email({ email, password });
+    const { data, error: err } = await authClient.signIn.email({ email, password });
     if (err) {
       setPending(false);
       return setError(authError(err.status));
+    }
+    if ((data as { twoFactorRedirect?: boolean } | null)?.twoFactorRedirect) {
+      setPending(false);
+      return setNeeds2fa(true);
     }
     router.replace("/account");
     router.refresh();
   }
 
+  if (needs2fa) return <TotpChallenge onDone={() => { router.replace("/account"); router.refresh(); }} />;
   return (
     <form onSubmit={onSubmit} noValidate className="space-y-5">
       {error && <p role="alert" className={errCls}>{error}</p>}

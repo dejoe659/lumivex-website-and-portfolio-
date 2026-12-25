@@ -16,6 +16,7 @@ const NAV: Array<NavItem & { resource?: Resource }> = [
   { href: "/admin/quotes", label: "Quote requests", group: "Leads", resource: "quotes" },
   { href: "/admin/quotations", label: "Quotations", group: "Billing", resource: "billing" },
   { href: "/admin/client-projects", label: "Client projects", group: "Billing", resource: "billing" },
+  { href: "/admin/reports", label: "Financial reports", group: "Billing", resource: "billing" },
   { href: "/admin/payments", label: "Payments", group: "Billing", resource: "billing" },
   { href: "/admin/clients", label: "Clients", group: "Billing", resource: "billing" },
   { href: "/admin/newsletter", label: "Newsletter", group: "Leads", resource: "newsletter" },
@@ -23,6 +24,7 @@ const NAV: Array<NavItem & { resource?: Resource }> = [
   { href: "/admin/seo", label: "SEO", group: "Site", resource: "seo" },
   { href: "/admin/analytics", label: "Analytics", group: "Site", resource: "analytics" },
   { href: "/admin/users", label: "Users & roles", group: "System", resource: "users" },
+  { href: "/admin/security", label: "Security (2FA)", group: "System" },
   { href: "/admin/activity", label: "Activity log", group: "System", resource: "activity" },
 ];
 

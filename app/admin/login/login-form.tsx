@@ -5,11 +5,13 @@ import { useRouter } from "next/navigation";
 import { Loader2 } from "lucide-react";
 import { authClient } from "@/lib/auth/client";
 import { inputCls, PasswordInput } from "@/components/ui/form";
+import { TotpChallenge } from "@/components/account/totp-challenge";
 
 export function LoginForm() {
   const router = useRouter();
   const [error, setError] = useState("");
   const [pending, setPending] = useState(false);
+  const [needs2fa, setNeeds2fa] = useState(false);
 
   async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -19,16 +21,22 @@ export function LoginForm() {
     if (!email || !password) return setError("Enter your email and password.");
     setPending(true);
     setError("");
-    const { error: err } = await authClient.signIn.email({ email, password });
+    const { data, error: err } = await authClient.signIn.email({ email, password });
     if (err) {
       setPending(false);
       // Deliberately vague so the form never reveals whether an email exists.
       setError(err.status === 429 ? "Too many attempts. Please wait a few minutes and try again." : "Invalid email or password.");
       return;
     }
+    if ((data as { twoFactorRedirect?: boolean } | null)?.twoFactorRedirect) {
+      setPending(false);
+      return setNeeds2fa(true);
+    }
     router.replace("/admin");
     router.refresh();
   }
+
+  if (needs2fa) return <TotpChallenge onDone={() => { router.replace("/admin"); router.refresh(); }} />;
 
   return (
     <form onSubmit={onSubmit} noValidate className="space-y-5">
