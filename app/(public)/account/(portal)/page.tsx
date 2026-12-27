@@ -4,7 +4,7 @@ import { db, schema } from "@/db";
 import { user as userTable } from "@/db/schema/auth";
 import { getSessionUser } from "@/lib/auth/session";
 import { ResendVerification } from "@/components/account/billing";
-import { Empty, PageTitle, Panel, Pill, Stat } from "@/components/account/portal-ui";
+import { Empty, PageTitle, PaymentSpine, Panel, Pill, Stat } from "@/components/account/portal-ui";
 import { btn } from "@/components/ui/button";
 import { formatMoney } from "@/lib/payments/money";
 import { formatDate } from "@/lib/utils";
@@ -17,7 +17,7 @@ export default async function Page() {
   const me = (await getSessionUser())!; // the portal layout guarantees a session
   const S = schema;
   const [vrow] = await db.select({ v: userTable.emailVerified }).from(userTable).where(eq(userTable.id, me.id)).limit(1);
-  const [qs, invs, projects, pays, notes, inquiries, quoteReqs] = await Promise.all([
+  const [qs, invs, projects, pays, notes, inquiries, quoteReqs, allMs] = await Promise.all([
     db.select().from(S.quotations).where(eq(S.quotations.clientId, me.id)).orderBy(desc(S.quotations.createdAt)).limit(20),
     db.select().from(S.invoices).where(eq(S.invoices.clientId, me.id)).orderBy(desc(S.invoices.issuedAt)).limit(20),
     db.select().from(S.clientProjects).where(eq(S.clientProjects.clientId, me.id)).orderBy(desc(S.clientProjects.createdAt)),
@@ -25,6 +25,7 @@ export default async function Page() {
     db.select().from(S.notifications).where(eq(S.notifications.userId, me.id)).orderBy(desc(S.notifications.createdAt)).limit(5),
     db.select({ ref: S.inquiries.reference, at: S.inquiries.createdAt, topic: S.inquiries.service, status: S.inquiries.status }).from(S.inquiries).where(eq(S.inquiries.userId, me.id)).orderBy(desc(S.inquiries.createdAt)).limit(10),
     db.select({ ref: S.quoteRequests.reference, at: S.quoteRequests.createdAt, topic: S.quoteRequests.serviceCategory, status: S.quoteRequests.status }).from(S.quoteRequests).where(eq(S.quoteRequests.userId, me.id)).orderBy(desc(S.quoteRequests.createdAt)).limit(10),
+    db.select({ m: S.paymentMilestones }).from(S.paymentMilestones).innerJoin(S.clientProjects, eq(S.clientProjects.id, S.paymentMilestones.projectId)).where(eq(S.clientProjects.clientId, me.id)),
   ]);
 
   const quotations = qs.filter((q) => q.status !== "draft");
@@ -34,6 +35,11 @@ export default async function Page() {
   const currency = projects[0]?.currency ?? "NGN";
   const paidTotal = pays.filter((p) => p.amount != null).reduce((s, p) => s + (p.amount ?? 0), 0);
   const actions = toAccept.length + unpaid.length;
+  const spineProject = active[0];
+  const spineMs = spineProject ? allMs.map((x) => x.m).filter((m) => m.projectId === spineProject.id) : [];
+  const stageOrder = { deposit: 0, development: 1, final: 2 } as const;
+  const stageName = { deposit: "Deposit", development: "Near completion", final: "Final handover" } as const;
+  const spinePaid = spineMs.filter((m) => m.status === "paid").reduce((s, m) => s + m.amount, 0);
 
   return (
     <>
@@ -44,6 +50,16 @@ export default async function Page() {
           <p><b>Verify your email</b> to accept quotations and pay online.</p>
           <ResendVerification />
         </div>
+      )}
+
+      {spineProject && spineMs.length === 3 && (
+        <PaymentSpine
+          title={spineProject.title}
+          subtitle={`${spineProject.reference} · ${spineProject.status.replaceAll("_", " ")}`}
+          paidText={`${formatMoney(spinePaid, spineProject.currency)} paid`}
+          outstandingText={formatMoney(spineProject.totalAmount - spinePaid, spineProject.currency)}
+          segments={spineMs.sort((a, b) => stageOrder[a.stage] - stageOrder[b.stage]).map((m) => ({ label: stageName[m.stage], percent: m.percent, status: m.status, amount: formatMoney(m.amount, spineProject.currency) }))}
+        />
       )}
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">

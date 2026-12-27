@@ -41,7 +41,7 @@ export function Table({ head, children, empty }: { head: string[]; children: Rea
     <Card className="overflow-hidden">
       <div className="overflow-x-auto">
         <table className="w-full text-left text-sm">
-          <thead className="border-b border-line bg-offwhite text-xs uppercase tracking-wider text-ink-soft">
+          <thead className="border-b border-line bg-offwhite text-xs text-ink-soft">
             <tr>
               {head.map((h) => (
                 <th key={h} scope="col" className="whitespace-nowrap px-4 py-3 font-semibold">

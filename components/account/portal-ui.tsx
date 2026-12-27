@@ -69,3 +69,26 @@ export function ProgressBar({ percent, label }: { percent: number; label: string
 export function Skeleton({ className }: { className?: string }) {
   return <div className={cn("animate-pulse rounded-lg bg-slate-100", className)} />;
 }
+
+type Seg = { label: string; percent: number; status: "pending" | "due" | "invoiced" | "paid"; amount: string };
+
+/** The 70 / 20 / 10 payment spine: segment width = share of the project cost, fill = verified state. */
+export function PaymentSpine({ title, subtitle, segments, paidText, outstandingText }: { title: string; subtitle: string; segments: Seg[]; paidText: string; outstandingText: string }) {
+  return (
+    <section aria-label={`Payment tracker for ${title}`} className="on-dark overflow-hidden rounded-2xl bg-midnight p-6 text-white shadow-lg sm:p-7">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div><h2 className="font-heading text-xl font-semibold">{title}</h2><p className="mt-0.5 text-sm text-slate-400">{subtitle}</p></div>
+        <div className="text-right"><p className="font-heading text-2xl font-semibold tabular-nums">{paidText}</p><p className="text-sm text-slate-400">Outstanding {outstandingText}</p></div>
+      </div>
+      <div className="mt-6 flex gap-1.5" role="list">
+        {segments.map((s) => (
+          <div key={s.label} role="listitem" style={{ flexGrow: s.percent, flexBasis: 0 }} className="min-w-0">
+            <div className={cn("h-3 rounded-full", s.status === "paid" ? "bg-electric" : s.status === "invoiced" || s.status === "due" ? "bg-sky/30 ring-1 ring-inset ring-sky/60" : "bg-white/10")} />
+            <p className="mt-2 truncate text-sm font-medium">{s.percent}% <span className="font-normal text-slate-400">{s.label}</span></p>
+            <p className="truncate text-xs text-slate-400"><span className="tabular-nums">{s.amount}</span> · {s.status === "paid" ? "Paid & verified" : s.status === "invoiced" ? "Invoice issued" : s.status === "due" ? "Due" : "Not yet due"}</p>
+          </div>
+        ))}
+      </div>
+    </section>
+  );
+}
