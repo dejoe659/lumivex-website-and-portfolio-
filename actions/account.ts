@@ -7,7 +7,8 @@ import { hashPassword } from "better-auth/crypto";
 import { db, hasDatabase, schema } from "@/db";
 import type { ActionState } from "@/lib/action-state";
 import { registerSchema } from "@/lib/validations/public";
-import { getClientIp, hashValue } from "@/lib/security";
+import { escapeHtml, getClientIp, hashValue } from "@/lib/security";
+import { sendEmail } from "@/lib/email/send";
 import { runBatch } from "@/lib/db-helpers";
 import { getAuth } from "@/lib/auth/auth";
 
@@ -63,6 +64,9 @@ export async function registerClient(_prev: ActionState, fd: FormData): Promise<
       db.insert(schema.account).values({ id: randomBytes(16).toString("hex"), accountId: id, providerId: "credential", userId: id, password: hash }),
       db.insert(schema.profiles).values({ userId: id, displayName: d.name }),
     ]);
+    if (process.env.CONTACT_EMAIL) {
+      await sendEmail({ to: process.env.CONTACT_EMAIL, subject: "[Lumivex] New client account", html: `<p>New client registered: <b>${escapeHtml(d.name)}</b> (${escapeHtml(email)}).</p>`, text: `New client registered: ${d.name} (${email})` });
+    }
     // Best effort: the account exists even if the email cannot be delivered; they can resend from /account.
     try {
       await getAuth().api.sendVerificationEmail({ body: { email, callbackURL: "/account?verified=1" } });

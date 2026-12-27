@@ -50,5 +50,5 @@ Automated tests in `tests/` cover our rules with a **mocked** Paystack; they do 
 - Refunds are executed manually in the Paystack dashboard; the app records them but does not call Paystack's refund API.
 - Voiding an invoice cancels the project; a replacement needs a new quotation.
 - Webhook/receipt/payment flows are verified against a mock, not yet against live Paystack.
-- No automated security monitoring/alerting beyond emails to `CONTACT_EMAIL` and Vercel logs; no suspicious-login alerting yet.
+- Monitoring is limited to emails to `CONTACT_EMAIL` (new clients, payments, 5 failed sign-ins in 15 minutes) and Vercel logs.
 - Neon connection strings that appeared in chat/Git history must be rotated.

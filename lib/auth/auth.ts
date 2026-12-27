@@ -3,6 +3,9 @@ import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { nextCookies } from "better-auth/next-js";
 import { twoFactor } from "better-auth/plugins";
+import { createAuthMiddleware, isAPIError } from "better-auth/api";
+import { recordFailedLogin } from "@/lib/security-alerts";
+import { hashValue } from "@/lib/security";
 import { eq } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { sendEmail } from "@/lib/email/send";
@@ -84,6 +87,15 @@ function createAuth() {
     advanced: {
       useSecureCookies: isProd,
       defaultCookieAttributes: { httpOnly: true, sameSite: "lax", secure: isProd },
+    },
+    hooks: {
+      after: createAuthMiddleware(async (ctx) => {
+        if (ctx.path !== "/sign-in/email" || !isAPIError(ctx.context.returned)) return;
+        const body = ctx.body as { email?: unknown } | undefined;
+        if (typeof body?.email !== "string") return;
+        const fwd = ctx.headers?.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "unknown";
+        await recordFailedLogin(body.email, hashValue(fwd));
+      }),
     },
     databaseHooks: {
       session: {
