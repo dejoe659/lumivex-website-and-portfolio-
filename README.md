@@ -58,16 +58,3 @@ Super Admin: everything incl. users and activity. Administrator: all content, in
 ## Security notes
 
 Sign-up is disabled; first admin is created by script. Login is rate-limited (5 / 5 min). Public forms use a honeypot, timing check, per-IP hourly limit (hashed IPs) and duplicate detection. Uploads are signed server-side, ≤ 5 MB, images only. Markdown is rendered without raw HTML. Security headers are set in `next.config.ts`.
-
-## Client payments (Paystack)
-
-Clients register, accept an admin-issued quotation, and pay in three stages: 70% deposit, 20% when the admin approves the
-near-completion milestone, 10% before final handover. Nothing is ever charged automatically.
-
-- Payments are initialised and verified **only on the server** with Paystack. A payment is marked paid only after Paystack
-  confirms status, amount, currency, reference and ownership. See `lib/payments/` and `SECURITY.md`.
-- Environment variables: `PAYSTACK_SECRET_KEY` (use `sk_test_…` first), optional `PAYSTACK_ALLOW_USD=true`,
-  optional `ADMIN_REQUIRE_MFA=true` (set only after every admin enabled 2FA).
-- Paystack webhook URL: `https://<your-domain>/api/webhooks/paystack`.
-- Admin areas: Quotations, Client projects, Payments, Clients, Financial reports, Security (2FA).
-- Tests: `npm test` (Paystack is mocked; run the real flow in Paystack test mode before going live).

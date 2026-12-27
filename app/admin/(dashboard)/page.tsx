@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { desc, eq, sql } from "drizzle-orm";
-import { BarChart3, FileText, FolderKanban, Inbox, Layers, Mail, MessageSquareQuote, Newspaper } from "lucide-react";
+import { BarChart3, CreditCard, Users, FileText, FolderKanban, Inbox, Layers, Mail, MessageSquareQuote, Newspaper } from "lucide-react";
 import { db, schema } from "@/db";
 import { requireAdminPage } from "@/lib/auth/session";
 import { can } from "@/lib/auth/permissions";
@@ -30,6 +30,15 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
     can(user.role, "inquiries") ? db.select().from(S.inquiries).orderBy(desc(S.inquiries.createdAt)).limit(5) : Promise.resolve([]),
   ]);
 
+  const billing = can(user.role, "billing")
+    ? await Promise.all([
+        count(db.select({ n }).from(S.user).where(eq(S.user.role, "client"))),
+        count(db.select({ n }).from(S.quotations).where(eq(S.quotations.status, "sent"))),
+        count(db.select({ n }).from(S.invoices).where(eq(S.invoices.status, "issued"))),
+        count(db.select({ n }).from(S.payments).where(eq(S.payments.status, "verification_failed"))),
+      ])
+    : null;
+
   const stats = [
     { label: "Total projects", value: projects, Icon: FolderKanban, href: "/admin/projects", r: "projects" as const },
     { label: "Published projects", value: publishedProjects, Icon: Layers, href: "/admin/projects", r: "projects" as const },
@@ -40,6 +49,14 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
     { label: "Quote requests", value: quotes, Icon: MessageSquareQuote, href: "/admin/quotes", r: "quotes" as const },
     { label: "Active subscribers", value: subscribers, Icon: BarChart3, href: "/admin/newsletter", r: "newsletter" as const },
   ].filter((s) => can(user.role, s.r));
+  const billingStats = billing
+    ? [
+        { label: "Client accounts", value: billing[0], Icon: Users, href: "/admin/clients" },
+        { label: "Quotations awaiting client", value: billing[1], Icon: FileText, href: "/admin/quotations" },
+        { label: "Unpaid invoices", value: billing[2], Icon: CreditCard, href: "/admin/payments" },
+        { label: "Payments needing review", value: billing[3], Icon: CreditCard, href: "/admin/reports", highlight: billing[3] > 0 },
+      ]
+    : [];
 
   const checks = [
     { label: "Database", ok: true, note: "Connected" },
@@ -67,6 +84,23 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
           </li>
         ))}
       </ul>
+
+      {billingStats.length > 0 && (
+        <>
+          <h2 className="mb-3 mt-8 font-heading text-lg font-semibold text-ink">Billing &amp; clients</h2>
+          <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            {billingStats.map(({ label, value, Icon, href, highlight }) => (
+              <li key={label}>
+                <Link href={href} className="block rounded-2xl border border-line bg-white p-5 transition hover:border-electric hover:shadow-card">
+                  <div className="flex items-center justify-between"><Icon className="h-5 w-5 text-electric" aria-hidden />{highlight && <Badge tone="red">Needs attention</Badge>}</div>
+                  <p className="mt-4 font-heading text-3xl font-semibold text-ink">{value}</p>
+                  <p className="text-sm text-ink-soft">{label}</p>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
 
       <div className="mt-8 grid gap-6 lg:grid-cols-3">
         <Card className="p-6 lg:col-span-2">
